@@ -13,3 +13,20 @@ sudo timeshift --list
 
 レストア
 sudo timeshift --restore
+
+
+
+timeshift-autosnap-aptの導入方法
+sudo apt install git make
+
+
+git clone https://github.com/wmutschl/timeshift-autosnap-apt.git /home/$USER/timeshift-autosnap-apt
+cd /home/$USER/timeshift-autosnap-apt
+sudo make install
+
+
+sudo vi /etc/timeshift-autosnap-apt.conf
+maxSnapshots=3（保持する自動スナップショットの最大数、デフォルトは3）
+
+動作確認
+sudo timeshift-autosnap-apt

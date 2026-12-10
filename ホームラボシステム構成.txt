@@ -16,7 +16,7 @@ Dockerに入れずにosが直で動かす
 Orchestration server    : Kubernetes
 local backup		: timeshift
 
-
+https://www.evernote.com/shard/s95/nl/10288631/e185fc94-6be2-dcf4-f83e-991b7090f968
 windows
 intranet client         : c#
 
@@ -67,3 +67,4 @@ Vectorをエージェントとして各コンテナ・OSに配置し、中央の
 
 このLogging構成をベースに、Docker Composeの具体的な記述サンプル（VectorからLokiへの接続設定など）や、UrBackup/Timeshiftの具体的なバックアップ対象ディレクトリの選定について詳しく進めますか？
 
+ss -tuln | grep 3100

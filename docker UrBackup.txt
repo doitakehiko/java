@@ -64,7 +64,7 @@ sudo docker logs urbackup-server
 sudo docker stop urbackup-server
 
 # rm urbackup
-udo docker rm urbackup-server
+sudo docker rm urbackup-server
 
 # データベースと設定の削除
 sudo rm -rf /var/urbackup/*

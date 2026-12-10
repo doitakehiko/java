@@ -1,0 +1,10 @@
+Linux ubuntu
+web application server  : Nginx php laravel :	192.168.1.64	: dockerでNginx php vector
+source database server  : mysql		    :   192.168.1.32	: dockerでmysql source vector
+replica database server : mysql		    :	192.168.1.129	: dockerでmysql replica vector
+logging server          : loki grafana	    :	192.168.1.134	: dockerでloki grafana vectorは動いていない
+backup server		: UrBackup	    :	192.168.1.131	: dockerでurbackup vector
+sql proxyserver		: proxysql	    :	192.168.1.130	: dockerでproxysql vector
+
+
+Kubernetes

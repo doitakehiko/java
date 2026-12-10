@@ -1,0 +1,202 @@
+bind-address = 0.0.0.0
+
+docker exec -it mysql-source mysql -u root -proot_password
+
+# 💡 安全のため、'%'（すべて）ではなくレプリカの固定IPを指定するのが推奨です
+CREATE USER 'repl_user'@'192.168.1.129' IDENTIFIED WITH mysql_native_password BY 'repl_password';
+GRANT REPLICATION SLAVE ON *.* TO 'repl_user'@'192.168.1.129';
+FLUSH PRIVILEGES;
+
+# ログ位置を確認してメモ
+SHOW MASTER STATUS;
+
+
+SHOW MASTER STATUS;
++------------------+----------+--------------+------------------+-------------------------------------------+
+| File             | Position | Binlog_Do_DB | Binlog_Ignore_DB | Executed_Gtid_Set                         |
++------------------+----------+--------------+------------------+-------------------------------------------+
+| mysql-bin.000004 |      901 |              |                  | 51ec0351-cea3-11f1-9c50-8ab8e366ef1c:1-13 |
++------------------+----------+--------------+------------------+-------------------------------------------+
+1 row in set (0.00 sec)
+
+
+
+sudo docker exec -it mysql-replica mysql -u root -prootpassword
+
+# 💡 MASTER_HOST をソースサーバーのIP（192.168.1.100）にする
+CHANGE MASTER TO
+  MASTER_HOST='192.168.1.32', 
+  MASTER_USER='repl_user',
+  MASTER_PASSWORD='repl_password',
+  MASTER_LOG_FILE='mysql-bin.000004',
+  MASTER_LOG_POS=901;
+
+START REPLICA;
+SHOW REPLICA STATUS\G
+
+
+-- 1. 一度既存のサーバー設定を削除
+DELETE FROM mysql_servers;
+
+-- 2. IPアドレスを使って再登録（IPアドレスは実際の環境に合わせて変更してください）
+INSERT INTO mysql_servers(hostgroup_id, hostname, port, max_connections) VALUES (10, '192.168.1.32', 3306, 1000);
+INSERT INTO mysql_servers(hostgroup_id, hostname, port, max_connections) VALUES (20, '192.168.1.123', 3306, 1000);
+
+
+-- 3. ランタイムに反映し、ディスクに保存
+LOAD MYSQL SERVERS TO RUNTIME;
+SAVE MYSQL SERVERS TO DISK;
+
+
+
+
+mac開発活況でのmysqlレプリケーション設定
+
+source.cnf 
+[mysqld]
+server-id        = 1
+log_bin          = mysql-bin
+gtid_mode        = ON
+enforce_gtid_consistency = ON
+
+replica.cnf
+[mysqld]
+server-id        = 2
+log_bin          = mysql-bin
+gtid_mode        = ON
+enforce_gtid_consistency = ON
+# 読み込み専用に設定
+read_only        = 1
+
+
+docker compose up -d mysql-source mysql-replica
+
+
+# SourceコンテナのMySQLにログイン
+docker compose exec -it mysql-source mysql -u root -prootpassword
+
+
+CREATE USER 'repl_user'@'%' IDENTIFIED WITH mysql_native_password BY 'repl_password';
+
+GRANT REPLICATION SLAVE ON *.* TO 'repl_user'@'%';
+
+CREATE USER 'appuser'@'192.168.1.%' IDENTIFIED BY 'apppassword';
+FLUSH PRIVILEGES;
+GRANT ALL PRIVILEGES ON testdb.* TO 'appuser'@'192.168.1.%';
+FLUSH PRIVILEGES;
+
+
+CREATE USER 'appuser'@'172.18.0.2' IDENTIFIED BY 'apppassword';
+FLUSH PRIVILEGES;
+GRANT ALL PRIVILEGES ON testdb.* TO 'appuser'@'172.18.0.2';
+FLUSH PRIVILEGES;
+
+
+
+CREATE USER 'appuser'@'localhost' IDENTIFIED BY 'apppassword';
+GRANT ALL PRIVILEGES ON testdb.* TO 'appuser'@'localhost';
+
+
+
+CHANGE REPLICATION SOURCE TO
+  SOURCE_HOST='test-mysql-source',
+  SOURCE_USER='repl_user',
+  SOURCE_PASSWORD='repl_password',
+  SOURCE_AUTO_POSITION=1;
+
+
+CHANGE REPLICATION SOURCE TO
+  SOURCE_HOST='mysql-server',
+  SOURCE_USER='repl_user',
+  SOURCE_PASSWORD='repl_password',
+  SOURCE_AUTO_POSITION=1;
+
+
+
+
+# ReplicaコンテナのMySQLにログイン
+docker compose exec -it mysql-replica mysql -u root -prootpassword
+
+
+
+
+ERROR 1872 (HY000): Replica failed to initialize applier metadata structure from the repository
+STOP REPLICA; -- (MySQL 8.0.22以降)
+
+RESET REPLICA ALL; 
+
+SHOW MASTER STATUS;
++------------------+----------+--------------+------------------+------------------------------------------+
+| File             | Position | Binlog_Do_DB | Binlog_Ignore_DB | Executed_Gtid_Set                        |
++------------------+----------+--------------+------------------+------------------------------------------+
+| mysql-bin.000004 |      197 |              |                  | 66052628-c6c5-11f1-a3c0-2a28e38562ee:1-7 |
++------------------+----------+--------------+------------------+------------------------------------------+
+
+CHANGE REPLICATION SOURCE TO 
+  SOURCE_HOST='test-mysql-source',
+  SOURCE_USER='repl_user',
+  SOURCE_PASSWORD='repl_password',
+  SOURCE_LOG_FILE='mysql-bin.000013',
+  SOURCE_LOG_POS=428;
+
+START REPLICA;
+
+SHOW REPLICA STATUS\g
+
+
+docker exec -it test-proxysql mysql -u admin -padmin -h 127.0.0.1 -P 6032
+
+docker exec -it proxysql mysql -u admin -padmin -h 127.0.0.1 -P 6032
+
+
+-- 1. MySQLサーバーの登録 (Source=HG 10, Replica=HG 20)
+INSERT INTO mysql_servers(hostgroup_id, hostname, port, max_connections) VALUES (10, 'mysql-source', 3306, 1000);
+INSERT INTO mysql_servers(hostgroup_id, hostname, port, max_connections) VALUES (20, 'mysql-replica', 3306, 1000);
+
+-- 2. アプリケーション用ユーザーの登録 (PHPが使うユーザー)
+-- ※ MySQL側（testdb）にあらかじめ作成しておくユーザーと同じにします
+INSERT INTO mysql_users(username, password, default_hostgroup) VALUES ('appuser', 'apppassword', 10);
+
+-- 3. 読込/書込のルーティングルール設定 (クエリの正規表現で判定)
+-- SELECT ... FOR UPDATE などの書き込み系ロックはHG 10（Source）へ
+INSERT INTO mysql_query_rules(rule_id, active, match_pattern, destination_hostgroup, apply) VALUES (1, 1, '^SELECT.*FOR UPDATE$', 10, 1);
+-- 通常のSELECTはHG 20（Replica）へ
+INSERT INTO mysql_query_rules(rule_id, active, match_pattern, destination_hostgroup, apply) VALUES (2, 1, '^SELECT', 20, 1);
+
+-- 4. 設定の反映と保存 (ランタイムへロードし、ディスクへ保存)
+-- ユーザー情報を変更した場合
+LOAD MYSQL USERS TO RUNTIME;
+SAVE MYSQL USERS TO DISK;
+
+-- サーバー設定（変数など）を変更した場合
+LOAD MYSQL VARIABLES TO RUNTIME;
+SAVE MYSQL VARIABLES TO DISK;
+
+
+
+テスト開発環境
+-- テスト用テーブルの作成
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ProxySQLからの接続を許可するユーザーの作成と権限付与
+CREATE USER 'appuser'@'%' IDENTIFIED BY 'apppassword';
+GRANT ALL PRIVILEGES ON testdb.* TO 'appuser'@'%';
+FLUSH PRIVILEGES;
+
+
+
+
+
+INSERT INTO mysql_users(username, password, default_hostgroup, password_is_hashed) 
+VALUES ('appuser', '*2B26AE22F6263DBC98CFFEFCFF26485326BBE6BE', 10, 1);
+
+
+再起動方法
+レプリカコンテナ内で
+
+
+docker compose down -t 60

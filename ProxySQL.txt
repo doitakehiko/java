@@ -51,6 +51,9 @@ ProxySQLにも登録
 -- C#アプリ用ユーザー（デフォルトの接続先をマスターの10番に設定）
 INSERT INTO mysql_users(username, password, default_hostgroup) VALUES ('yourusername', 'yourpassword', 10);
 
+INSERT INTO mysql_users(username, password, default_hostgroup) VALUES ('appuser', 'apppassowrd', 10);
+
+
 -- 設定の反映と保存
 LOAD MYSQL USERS TO RUNTIME;
 SAVE MYSQL USERS TO DISK;

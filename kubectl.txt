@@ -14,26 +14,26 @@ httpdやmysql、vectorなどが動いていたら停止と無効化する
 curl -sfL https://get.k3s.io | sh -
 
 
-sudo kubectl get nodes
+kubectl get nodes
 
 
 vi app-stack.yaml
 https://github.com/doitakehiko/LearningProgrammingLanguages/blob/main/app-stack.yaml
 
 
-sudo kubectl apply -f app-stack.yaml
+kubectl apply -f app-stack.yaml
 
 sleep 10
 
 
-sudo kubectl get pods -n test-env
+kubectl get pods -n test-env
 STATUS 
 Running
 
-sudo kubectl logs deployment/web-app -c urbackup-client -n test-env
+kubectl logs deployment/web-app -c urbackup-client -n test-env
 
 
- sudo kubectl delete pods --all -A
+ kubectl delete pods --all -A
 
-sudo kubectl delete pod vector-8tpd2 -n test-env
+kubectl delete pod vector-8tpd2 -n test-env
 

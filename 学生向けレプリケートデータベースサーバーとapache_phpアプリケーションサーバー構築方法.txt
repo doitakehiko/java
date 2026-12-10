@@ -318,3 +318,6 @@ Laravel Framework 13.16.1
 mysql --version
 mysql  Ver 8.4.10-0ubuntu0.26.04.1 for Linux on x86_64 ((Ubuntu))
 
+
+
+ALTER USER 'appuser'@'%' IDENTIFIED BY 'apppassword';

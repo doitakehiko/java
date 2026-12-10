@@ -77,3 +77,38 @@ sudo systemctl disable vector
 
 # remove vecot
 sudo apt remove vector
+
+
+コンテナ外vector削除方法
+
+# status vector確認
+systemctl status vector
+
+# マスクの解除（念のため）
+sudo systemctl unmask vector
+
+# パッケージと設定ファイルの完全削除
+sudo apt purge -y vector
+
+
+
+# 中身を確認したい場合
+ls -la /etc/vector
+
+# 不要であればディレクトリごと削除
+sudo rm -rf /etc/vector
+
+# 警告の原因になっているバックアップファイルを削除
+sudo rm -f /etc/apt/sources.list.d/vector.list.pre-cose
+
+# （任意）VectorのAPTリポジトリ自体も不要なら削除
+sudo rm -f /etc/apt/sources.list.d/vector.sources /etc/apt/sources.list.d/vector.list
+
+
+sudo apt update
+
+sudo apt -y upgrade
+
+
+# 不要になった依存パッケージの掃除
+sudo apt autoremove -y

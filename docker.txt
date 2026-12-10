@@ -30,3 +30,12 @@ sudo docker ps
 
 # 停止中のコンテナも含める
 sudo docker ps -a
+
+
+# docker グループに現在のユーザーを追加する
+sudo usermod -aG docker $USER
+
+
+
+# グループの変更をシステムに反映する
+newgrp docker

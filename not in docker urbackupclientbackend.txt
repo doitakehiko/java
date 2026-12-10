@@ -13,7 +13,12 @@ sudo urbackupclientctl set-settings -k internet_mode_enabled -v true -k internet
 sudo systemctl restart urbackupclientbackend
 
 
+
+sudo urbackupclientctl set-settings -k internet_mode_enabled -v false -k internet_server -v 192.168.1.131 -k internet_server_port -v 55413 -k internet_authkey -v nHgsSNsO1A
+
 sleep 120
+
+
 
 
 
@@ -26,4 +31,22 @@ sudo urbackupclientctl start -f
 差分バックアップ
 sudo urbackupclientctl start -i
 
+ sudo urbackupclientctl set-settings -k internet_auth_key -v 値
+値は記号がなければダブルクォーテーションやシングルクォーテーションで囲まなくてよい
 
+
+sudo systemctl status urbackupclientbackend
+ClientService cmd: #I77lY4SV5jmJixeltX9As#ADD IDENTITY
+Rejected server identity 77lY4SV5jmJixeltX9As
+
+sudo systemctl stop urbackupclientbackend
+sudo mv /usr/local/var/urbackup/server_idents.txt /usr/local/var/urbackup/server_idents.txt.bak
+
+5分開ける
+
+
+sudo systemctl start urbackupclientbackend
+
+
+sudo systemctl stop urbackupclientbackend
+sudo killall urbackupclientbackend
