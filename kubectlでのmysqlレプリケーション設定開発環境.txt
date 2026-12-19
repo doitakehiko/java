@@ -1,0 +1,20 @@
+kubectl exec -it  -n test-env deploy/mysql-source -- mysql -u r
+oot -p
+Enter password:
+
+
+-- レプリケーション用ユーザーの作成（未作成の場合）
+CREATE USER IF NOT EXISTS 'repl'@'%' IDENTIFIED WITH mysql_native_password BY 'repl_password';
+GRANT REPLICATION SLAVE ON *.* TO 'repl'@'%';
+FLUSH PRIVILEGES;
+
+-- 現在のバイナリログの位置を確認
+SHOW MASTER STATUS;
+
+
+SHOW MASTER STATUS;
++------------------+----------+--------------+------------------+-------------------+
+| File             | Position | Binlog_Do_DB | Binlog_Ignore_DB | Executed_Gtid_Set |
++------------------+----------+--------------+------------------+-------------------+
+| mysql-bin.000004 |      841 |              |                  |                   |
++------------------+----------+--------------+------------------+-------------------+
